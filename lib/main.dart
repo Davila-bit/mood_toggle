@@ -15,6 +15,22 @@ class MoodModel with ChangeNotifier {
   String _currentMood = 'happy';
   String get currentMood => _currentMood;
   
+  // Challenge 2: Mood Counter
+  final Map<String, int> _moodCounts = {
+    'happy': 0,
+    'sad': 0,
+    'excited': 0,
+  };
+  Map<String, int> get moodCounts => Map.from(_moodCounts);
+  
+  // Challenge 3: Mood History
+  final List<String> _moodHistory = [];
+  List<String> get moodHistory => List.from(_moodHistory);
+  
+  // Bonus: Theme management
+  bool _isDarkTheme = false;
+  bool get isDarkTheme => _isDarkTheme;
+  
   // Get the emoji for the current mood
   String get moodEmoji {
     switch (_currentMood) {
@@ -24,22 +40,26 @@ class MoodModel with ChangeNotifier {
         return '😢';
       case 'excited':
         return '🎉';
+      case 'random':
+        return '🤪';
       default:
         return '😊';
     }
   }
   
-  // Get the background color for the current mood
+  // Challenge 1: Updated background colors
   Color get moodColor {
     switch (_currentMood) {
       case 'happy':
-        return Colors.yellow.shade200;
+        return Colors.yellow.shade300;
       case 'sad':
-        return Colors.blue.shade200;
+        return Colors.blue.shade300;
       case 'excited':
-        return Colors.pink.shade200;
+        return Colors.orange.shade300;
+      case 'random':
+        return Colors.purple.shade300;
       default:
-        return Colors.yellow.shade200;
+        return Colors.yellow.shade300;
     }
   }
   
@@ -52,6 +72,8 @@ class MoodModel with ChangeNotifier {
         return '🌧️';
       case 'excited':
         return '🌈';
+      case 'random':
+        return '⚡';
       default:
         return '☀️';
     }
@@ -66,23 +88,69 @@ class MoodModel with ChangeNotifier {
         return 'Rainy & Cloudy';
       case 'excited':
         return 'Rainbow & Sparkles!';
+      case 'random':
+        return 'Surprise & Chaos!';
       default:
         return 'Sunny & Bright!';
     }
   }
+  
+  // Get theme-aware text color
+  Color get textColor {
+    return _isDarkTheme ? Colors.white : Colors.black87;
+  }
+  
+  // Get theme-aware card color
+  Color get cardColor {
+    return _isDarkTheme ? Colors.grey.shade800 : Colors.white;
+  }
+
+  void _updateMood(String mood) {
+    _currentMood = mood;
+    
+    // Update counter
+    _moodCounts[mood] = (_moodCounts[mood] ?? 0) + 1;
+    
+    // Update history (keep only last 3)
+    _moodHistory.insert(0, mood);
+    if (_moodHistory.length > 3) {
+      _moodHistory.removeLast();
+    }
+    
+    notifyListeners();
+  }
 
   void setHappy() {
-    _currentMood = 'happy';
-    notifyListeners();
+    _updateMood('happy');
   }
 
   void setSad() {
-    _currentMood = 'sad';
-    notifyListeners();
+    _updateMood('sad');
   }
 
   void setExcited() {
-    _currentMood = 'excited';
+    _updateMood('excited');
+  }
+  
+  // Challenge 4: Random Mood Generator
+  void setRandom() {
+    final random = DateTime.now().millisecondsSinceEpoch % 3;
+    switch (random) {
+      case 0:
+        _updateMood('happy');
+        break;
+      case 1:
+        _updateMood('sad');
+        break;
+      case 2:
+        _updateMood('excited');
+        break;
+    }
+  }
+  
+  // Bonus: Theme toggle
+  void toggleTheme() {
+    _isDarkTheme = !_isDarkTheme;
     notifyListeners();
   }
 }
@@ -111,6 +179,26 @@ class MoodTogglePage extends StatelessWidget {
     return Consumer<MoodModel>(
       builder: (context, moodModel, child) {
         return Scaffold(
+          appBar: AppBar(
+            title: Text(
+              'Mood Weather',
+              style: TextStyle(
+                color: moodModel.textColor,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            actions: [
+              IconButton(
+                onPressed: moodModel.toggleTheme,
+                icon: Icon(
+                  moodModel.isDarkTheme ? Icons.light_mode : Icons.dark_mode,
+                  color: moodModel.textColor,
+                ),
+              ),
+            ],
+          ),
           body: AnimatedContainer(
             duration: const Duration(milliseconds: 500),
             decoration: BoxDecoration(
@@ -124,27 +212,11 @@ class MoodTogglePage extends StatelessWidget {
               ),
             ),
             child: SafeArea(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20.0),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Title
-                    const Text(
-                      'Mood Weather',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        shadows: [
-                          Shadow(
-                            offset: Offset(2, 2),
-                            blurRadius: 4,
-                            color: Colors.black26,
-                          ),
-                        ],
-                      ),
-                    ),
                     const SizedBox(height: 20),
                     
                     // Weather pattern
@@ -157,15 +229,15 @@ class MoodTogglePage extends StatelessWidget {
                     // Mood description
                     Text(
                       moodModel.moodDescription,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w500,
-                        color: Colors.white,
+                        color: moodModel.textColor,
                         shadows: [
                           Shadow(
-                            offset: Offset(1, 1),
+                            offset: const Offset(1, 1),
                             blurRadius: 2,
-                            color: Colors.black26,
+                            color: Colors.black.withValues(alpha: 0.3),
                           ),
                         ],
                       ),
@@ -177,7 +249,7 @@ class MoodTogglePage extends StatelessWidget {
                       duration: const Duration(milliseconds: 300),
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: moodModel.cardColor.withValues(alpha: 0.9),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
@@ -218,29 +290,41 @@ class MoodTogglePage extends StatelessWidget {
                           context,
                           'Excited',
                           '🎉',
-                          Colors.pink,
+                          Colors.orange,
                           () => moodModel.setExcited(),
                           moodModel.currentMood == 'excited',
                         ),
                       ],
                     ),
+                    const SizedBox(height: 20),
+                    
+                    // Random mood button
+                    _buildRandomButton(context, moodModel),
                     const SizedBox(height: 30),
+                    
+                    // Challenge 2: Mood Counter
+                    _buildMoodCounter(moodModel),
+                    const SizedBox(height: 20),
+                    
+                    // Challenge 3: Mood History
+                    _buildMoodHistory(moodModel),
+                    const SizedBox(height: 20),
                     
                     // Fun fact
                     Container(
                       padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
+                        color: moodModel.cardColor.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(15),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.3),
+                          color: moodModel.cardColor.withValues(alpha: 0.3),
                           width: 1,
                         ),
                       ),
                       child: Text(
                         _getMoodFact(moodModel.currentMood),
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: moodModel.textColor,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -316,6 +400,185 @@ class MoodTogglePage extends StatelessWidget {
     );
   }
 
+  // Challenge 4: Random Mood Button
+  Widget _buildRandomButton(BuildContext context, MoodModel moodModel) {
+    return Container(
+      width: double.infinity,
+      height: 60,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.purple.shade400, Colors.pink.shade400],
+        ),
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.purple.withValues(alpha: 0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(30),
+          onTap: moodModel.setRandom,
+          child: const Center(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '🤪',
+                  style: TextStyle(fontSize: 24),
+                ),
+                SizedBox(width: 10),
+                Text(
+                  'Random Mood Surprise!',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Challenge 2: Mood Counter Widget
+  Widget _buildMoodCounter(MoodModel moodModel) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: moodModel.cardColor.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: moodModel.cardColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
+      ),
+        child: Column(
+        children: [
+            Text(
+            'Mood Statistics',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: moodModel.textColor,
+            ),
+          ),
+          const SizedBox(height: 15),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildCounterItem('😊', 'Happy', moodModel.moodCounts['happy'] ?? 0, moodModel.textColor),
+              _buildCounterItem('😢', 'Sad', moodModel.moodCounts['sad'] ?? 0, moodModel.textColor),
+              _buildCounterItem('🎉', 'Excited', moodModel.moodCounts['excited'] ?? 0, moodModel.textColor),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCounterItem(String emoji, String label, int count, Color textColor) {
+    return Column(
+      children: [
+        Text(emoji, style: const TextStyle(fontSize: 24)),
+        const SizedBox(height: 5),
+        Text(
+          count.toString(),
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: textColor.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Challenge 3: Mood History Widget
+  Widget _buildMoodHistory(MoodModel moodModel) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: moodModel.cardColor.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: moodModel.cardColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        children: [
+          Text(
+            'Recent Moods',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: moodModel.textColor,
+            ),
+          ),
+          const SizedBox(height: 15),
+          if (moodModel.moodHistory.isEmpty)
+            Text(
+              'No history yet',
+              style: TextStyle(
+                color: moodModel.textColor.withValues(alpha: 0.6),
+                fontStyle: FontStyle.italic,
+              ),
+            )
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: moodModel.moodHistory.map((mood) {
+                String emoji = '';
+                String label = '';
+                switch (mood) {
+                  case 'happy':
+                    emoji = '😊';
+                    label = 'Happy';
+                    break;
+                  case 'sad':
+                    emoji = '😢';
+                    label = 'Sad';
+                    break;
+                  case 'excited':
+                    emoji = '🎉';
+                    label = 'Excited';
+                    break;
+                }
+                return Column(
+                  children: [
+                    Text(emoji, style: const TextStyle(fontSize: 24)),
+                    const SizedBox(height: 5),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: moodModel.textColor.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ],
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
+  }
+
   String _getMoodFact(String mood) {
     switch (mood) {
       case 'happy':
@@ -324,6 +587,8 @@ class MoodTogglePage extends StatelessWidget {
         return 'It\'s okay to feel sad sometimes. Remember, even rainbows need rain! 🌈';
       case 'excited':
         return 'Excitement releases dopamine - the same chemical that makes chocolate taste amazing! 🍫';
+      case 'random':
+        return 'Surprise! Random moods keep life interesting and help us discover new feelings! 🎲';
       default:
         return 'Your mood affects everything around you - even the weather! ⛅';
     }
